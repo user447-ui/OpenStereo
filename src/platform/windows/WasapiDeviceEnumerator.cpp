@@ -8,6 +8,8 @@
 #include <objbase.h>
 #include <propidl.h>
 
+#include <utility>
+
 namespace openstereo::platform::windows {
 namespace {
 
