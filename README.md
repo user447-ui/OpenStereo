@@ -8,13 +8,17 @@ OpenStereo is a native desktop audio processor focused on broadcast-grade FM pro
 
 ## Current milestone
 
-**M0.1 — DSP Core foundation**
+**M0.2 — Audio Engine foundation**
 
-- Float32 stereo audio buffers
+- Float32 stereo audio buffers and validated audio format
 - Block-based audio processor interface
+- Backend-neutral audio device interface
+- Audio engine lifecycle (start, stop, format negotiation)
 - Linear gain processor
 - Peak and RMS level meter
-- Basic unit tests
+- Unit tests with a fake audio device
+
+Platform audio backends (WASAPI/ASIO on Windows, ALSA/PipeWire on Linux) are not included yet.
 
 ## Technology
 
