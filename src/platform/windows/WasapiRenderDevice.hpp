@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -19,7 +20,7 @@ namespace openstereo::platform::windows {
 // endpoint mix format and submits them to WASAPI.
 class WasapiRenderDevice final : public core::AudioDevice {
 public:
-    WasapiRenderDevice() = default;
+    explicit WasapiRenderDevice(std::wstring endpointId = {});
     ~WasapiRenderDevice() override;
 
     WasapiRenderDevice(const WasapiRenderDevice&) = delete;
@@ -42,6 +43,7 @@ private:
     bool convertAndWrite(void* destination, std::uint32_t frames) noexcept;
     void releaseInterfaces() noexcept;
 
+    std::wstring endpointId_;
     IAudioClient* audioClient_ = nullptr;
     IStream* renderStream_ = nullptr;
     void* audioEvent_ = nullptr;
