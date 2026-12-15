@@ -20,7 +20,7 @@ namespace openstereo::platform::windows {
 class WasapiRenderDevice final : public core::AudioDevice {
 public:
     WasapiRenderDevice() = default;
-    ~WasapiRenderDevice();
+    ~WasapiRenderDevice() override;
 
     WasapiRenderDevice(const WasapiRenderDevice&) = delete;
     WasapiRenderDevice& operator=(const WasapiRenderDevice&) = delete;
