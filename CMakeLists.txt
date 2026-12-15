@@ -12,6 +12,13 @@ add_library(openstereo_dsp
 target_include_directories(openstereo_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(openstereo_dsp PUBLIC cxx_std_20)
 
+if(WIN32)
+    target_sources(openstereo_dsp PRIVATE
+        src/platform/windows/WasapiCaptureDevice.cpp
+    )
+    target_link_libraries(openstereo_dsp PRIVATE ole32 uuid)
+endif()
+
 if(MSVC)
     target_compile_options(openstereo_dsp PRIVATE /W4 /permissive-)
 else()
