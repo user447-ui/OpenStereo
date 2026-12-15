@@ -7,6 +7,7 @@
 #include <Functiondiscoverykeys_devpkey.h>
 #include <objbase.h>
 #include <propidl.h>
+#include <propsys.h>
 
 #include <utility>
 
