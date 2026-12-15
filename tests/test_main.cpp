@@ -1,6 +1,7 @@
 #include "core/AudioBuffer.hpp"
 #include "core/AudioDevice.hpp"
 #include "core/AudioEngine.hpp"
+#include "core/DuplexAudioEngine.hpp"
 #include "core/AudioFormat.hpp"
 #include "core/AudioProcessor.hpp"
 #include "dsp/GainProcessor.hpp"
