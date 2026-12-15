@@ -58,7 +58,7 @@ private:
     bool floatingPoint_ = false;
     bool comInitialized_ = false;
     bool opened_ = false;
-    std::int32_t lastError_ = 0;
+    std::atomic<std::int32_t> lastError_{0};
 };
 
 } // namespace openstereo::platform::windows
