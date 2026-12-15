@@ -17,7 +17,7 @@ namespace openstereo::platform::windows {
 // Shared-mode WASAPI output to the Windows default render endpoint.
 // The callback fills planar Float32 blocks; the backend converts them to the
 // endpoint mix format and submits them to WASAPI.
-class WasapiRenderDevice final {
+class WasapiRenderDevice final : public core::AudioDevice {
 public:
     WasapiRenderDevice() = default;
     ~WasapiRenderDevice();
@@ -28,13 +28,13 @@ public:
     bool open(
         const core::AudioDeviceConfig& config,
         core::AudioDeviceCallback callback,
-        void* userData);
-    bool start();
-    void stop() noexcept;
-    void close() noexcept;
+        void* userData) override;
+    bool start() override;
+    void stop() noexcept override;
+    void close() noexcept override;
 
-    [[nodiscard]] bool isOpen() const noexcept;
-    [[nodiscard]] core::AudioFormat actualFormat() const noexcept;
+    [[nodiscard]] bool isOpen() const noexcept override;
+    [[nodiscard]] core::AudioFormat actualFormat() const noexcept override;
     [[nodiscard]] std::int32_t lastError() const noexcept;
 
 private:
