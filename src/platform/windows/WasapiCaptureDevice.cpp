@@ -8,6 +8,7 @@
 #include <Functiondiscoverykeys_devpkey.h>
 #include <ksmedia.h>
 #include <objbase.h>
+#include <objidl.h>
 
 #include <algorithm>
 #include <cmath>
@@ -163,10 +164,16 @@ bool WasapiCaptureDevice::open(
         bufferFrames_ = frames;
         format_.maximumBlockSize = frames;
     }
+    IAudioCaptureClient* captureClient = nullptr;
     if (SUCCEEDED(result)) {
         result = audioClient_->GetService(
-            __uuidof(IAudioCaptureClient), reinterpret_cast<void**>(&captureClient_));
+            __uuidof(IAudioCaptureClient), reinterpret_cast<void**>(&captureClient));
     }
+    if (SUCCEEDED(result)) {
+        result = CoMarshalInterThreadInterfaceInStream(
+            __uuidof(IAudioCaptureClient), captureClient, &captureStream_);
+    }
+    release(captureClient);
 
     if (mixFormat != nullptr) {
         CoTaskMemFree(mixFormat);
@@ -174,7 +181,7 @@ bool WasapiCaptureDevice::open(
     release(endpoint);
     release(enumerator);
 
-    if (FAILED(result) || !format_.isValid() || bufferFrames_ == 0) {
+    if (FAILED(result) || !format_.isValid() || bufferFrames_ == 0 || captureStream_ == nullptr) {
         lastError_ = static_cast<std::int32_t>(FAILED(result) ? result : E_INVALIDARG);
         close();
         return false;
@@ -191,6 +198,7 @@ bool WasapiCaptureDevice::open(
 
     callback_ = callback;
     userData_ = userData;
+    opened_ = true;
     lastError_ = 0;
     return true;
 }
@@ -207,15 +215,16 @@ bool WasapiCaptureDevice::start() {
         return false;
     }
 
+    running_.store(true, std::memory_order_release);
     try {
         captureThread_ = std::thread(&WasapiCaptureDevice::captureLoop, this);
     } catch (...) {
         audioClient_->Stop();
+        running_.store(false, std::memory_order_release);
         lastError_ = static_cast<std::int32_t>(E_OUTOFMEMORY);
         return false;
     }
 
-    running_.store(true, std::memory_order_release);
     return true;
 }
 
@@ -238,6 +247,7 @@ void WasapiCaptureDevice::stop() noexcept {
 void WasapiCaptureDevice::close() noexcept {
     stop();
     releaseInterfaces();
+    opened_ = false;
     callback_ = nullptr;
     userData_ = nullptr;
     format_ = {};
@@ -250,7 +260,7 @@ void WasapiCaptureDevice::close() noexcept {
 }
 
 void WasapiCaptureDevice::releaseInterfaces() noexcept {
-    release(captureClient_);
+    release(captureStream_);
     release(audioClient_);
     if (audioEvent_ != nullptr) {
         CloseHandle(static_cast<HANDLE>(audioEvent_));
@@ -263,7 +273,7 @@ void WasapiCaptureDevice::releaseInterfaces() noexcept {
 }
 
 bool WasapiCaptureDevice::isOpen() const noexcept {
-    return audioClient_ != nullptr && captureClient_ != nullptr && audioEvent_ != nullptr;
+    return opened_ && audioClient_ != nullptr && audioEvent_ != nullptr;
 }
 
 core::AudioFormat WasapiCaptureDevice::actualFormat() const noexcept {
@@ -277,6 +287,23 @@ std::int32_t WasapiCaptureDevice::lastError() const noexcept {
 void WasapiCaptureDevice::captureLoop() noexcept {
     const HRESULT comResult = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     const bool uninitializeCom = SUCCEEDED(comResult);
+    IAudioCaptureClient* captureClient = nullptr;
+    IStream* marshaledStream = captureStream_;
+    captureStream_ = nullptr;
+    HRESULT marshalResult = CoGetInterfaceAndReleaseStream(
+        marshaledStream, __uuidof(IAudioCaptureClient),
+        reinterpret_cast<void**>(&captureClient));
+    if (FAILED(comResult) || FAILED(marshalResult) || captureClient == nullptr) {
+        lastError_ = static_cast<std::int32_t>(FAILED(comResult) ? comResult : marshalResult);
+        if (captureClient != nullptr) {
+            captureClient->Release();
+        }
+        if (uninitializeCom) {
+            CoUninitialize();
+        }
+        running_.store(false, std::memory_order_release);
+        return;
+    }
 
     while (!stopRequested_.load(std::memory_order_acquire)) {
         const DWORD waitResult = WaitForSingleObject(static_cast<HANDLE>(audioEvent_), INFINITE);
@@ -313,13 +340,14 @@ void WasapiCaptureDevice::captureLoop() noexcept {
         }
     }
 
+    captureClient->Release();
     if (uninitializeCom) {
         CoUninitialize();
     }
     running_.store(false, std::memory_order_release);
 }
 
-bool WasapiCaptureDevice::convertPacket(const BYTE* data, UINT32 frames, DWORD flags) noexcept {
+bool WasapiCaptureDevice::convertPacket(const std::uint8_t* data, std::uint32_t frames, std::uint32_t flags) noexcept {
     if (frames == 0 || frames > bufferFrames_) {
         return false;
     }
