@@ -7,7 +7,6 @@ option(OPENSTEREO_BUILD_TESTS "Build OpenStereo tests" ON)
 add_library(openstereo_dsp
     src/core/AudioEngine.cpp
     src/core/DuplexAudioEngine.cpp
-    src/core/DuplexAudioEngine.cpp
     src/dsp/GainProcessor.cpp
     src/dsp/LevelMeter.cpp
 )
