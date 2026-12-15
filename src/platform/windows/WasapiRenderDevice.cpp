@@ -157,24 +157,13 @@ bool WasapiRenderDevice::open(
         format_.maximumBlockSize = frames;
     }
 
-    IAudioRenderClient* renderClient = nullptr;
-    if (SUCCEEDED(result)) {
-        result = audioClient_->GetService(
-            __uuidof(IAudioRenderClient), reinterpret_cast<void**>(&renderClient));
-    }
-    if (SUCCEEDED(result)) {
-        result = CoMarshalInterThreadInterfaceInStream(
-            __uuidof(IAudioRenderClient), renderClient, &renderStream_);
-    }
-    release(renderClient);
-
     if (mixFormat != nullptr) {
         CoTaskMemFree(mixFormat);
     }
     release(endpoint);
     release(enumerator);
 
-    if (FAILED(result) || !format_.isValid() || bufferFrames_ == 0 || renderStream_ == nullptr) {
+    if (FAILED(result) || !format_.isValid() || bufferFrames_ == 0) {
         lastError_ = static_cast<std::int32_t>(FAILED(result) ? result : E_INVALIDARG);
         close();
         return false;
@@ -197,17 +186,33 @@ bool WasapiRenderDevice::open(
 }
 
 bool WasapiRenderDevice::start() {
-    if (!isOpen() || running_.load(std::memory_order_acquire) || renderStream_ == nullptr) {
+    if (!isOpen() || running_.load(std::memory_order_acquire)) {
         return false;
     }
     if (renderThread_.joinable()) {
         renderThread_.join();
     }
 
+    // Acquire and marshal a fresh render client for every start so stop/start
+    // cycles remain valid after the previous worker consumed its stream.
+    IAudioRenderClient* renderClient = nullptr;
+    HRESULT result = audioClient_->GetService(
+        __uuidof(IAudioRenderClient), reinterpret_cast<void**>(&renderClient));
+    if (SUCCEEDED(result)) {
+        result = CoMarshalInterThreadInterfaceInStream(
+            __uuidof(IAudioRenderClient), renderClient, &renderStream_);
+    }
+    release(renderClient);
+    if (FAILED(result) || renderStream_ == nullptr) {
+        lastError_ = static_cast<std::int32_t>(FAILED(result) ? result : E_POINTER);
+        return false;
+    }
+
     stopRequested_.store(false, std::memory_order_release);
-    const HRESULT result = audioClient_->Start();
+    result = audioClient_->Start();
     if (FAILED(result)) {
         lastError_ = static_cast<std::int32_t>(result);
+        release(renderStream_);
         return false;
     }
 
@@ -217,6 +222,7 @@ bool WasapiRenderDevice::start() {
     } catch (...) {
         audioClient_->Stop();
         running_.store(false, std::memory_order_release);
+        release(renderStream_);
         lastError_ = static_cast<std::int32_t>(E_OUTOFMEMORY);
         return false;
     }
