@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 namespace openstereo::platform::windows {
 namespace {
@@ -90,6 +91,9 @@ float readSample(const BYTE* source, std::uint16_t bits, bool floatingPoint) noe
 
 } // namespace
 
+WasapiCaptureDevice::WasapiCaptureDevice(std::wstring endpointId)
+    : endpointId_(std::move(endpointId)) {}
+
 WasapiCaptureDevice::~WasapiCaptureDevice() {
     close();
 }
@@ -117,7 +121,9 @@ bool WasapiCaptureDevice::open(
         __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(&enumerator));
 
     if (SUCCEEDED(result)) {
-        result = enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &endpoint);
+        result = endpointId_.empty()
+            ? enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &endpoint)
+            : enumerator->GetDevice(endpointId_.c_str(), &endpoint);
     }
     if (SUCCEEDED(result)) {
         result = endpoint->Activate(
