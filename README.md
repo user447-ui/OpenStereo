@@ -8,10 +8,12 @@ OpenStereo is a native desktop audio processor focused on broadcast-grade FM pro
 
 ## Current milestone
 
-**M0.6 — WASAPI device enumeration**
+**M0.7 — WASAPI endpoint selection**
 
 - Enumerate active Windows capture and render endpoints
 - Expose endpoint IDs, friendly names and default-device flags
+- Select a specific capture and render endpoint by its Windows endpoint ID
+- Empty endpoint IDs preserve the default-device behavior
 - Capture → DSP processor → render pipeline
 - Separate capture and render device clocks with an SPSC planar stereo FIFO between callbacks
 - Lock-free single-producer/single-consumer transfer; no allocation or blocking locks in either audio callback
@@ -19,7 +21,7 @@ OpenStereo is a native desktop audio processor focused on broadcast-grade FM pro
 - Render starts before capture and outputs silence until audio arrives
 - Requires matching capture/render sample rates; asynchronous sample-rate conversion and clock-drift correction are future work
 
-Windows backends use WASAPI Shared Mode. Endpoint discovery is available; selecting a non-default endpoint in the capture/render backends is the next integration step. Hardware duplex playback still needs a smoke test on a Windows machine.
+Windows backends use WASAPI Shared Mode. Pass an endpoint ID returned by `WasapiDeviceEnumerator` to `WasapiCaptureDevice` or `WasapiRenderDevice`; an empty ID selects the corresponding Windows default endpoint. Hardware duplex playback and non-default endpoint selection still need a smoke test on a Windows machine.
 
 ## Technology
 
