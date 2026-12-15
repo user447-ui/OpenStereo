@@ -15,6 +15,7 @@ target_compile_features(openstereo_dsp PUBLIC cxx_std_20)
 if(WIN32)
     target_sources(openstereo_dsp PRIVATE
         src/platform/windows/WasapiCaptureDevice.cpp
+        src/platform/windows/WasapiRenderDevice.cpp
     )
     target_link_libraries(openstereo_dsp PRIVATE ole32 uuid)
 endif()
