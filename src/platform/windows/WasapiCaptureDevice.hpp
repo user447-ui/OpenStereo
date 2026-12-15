@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -18,7 +19,7 @@ namespace openstereo::platform::windows {
 // Audio is converted to planar Float32 stereo before reaching the DSP callback.
 class WasapiCaptureDevice final : public core::AudioDevice {
 public:
-    WasapiCaptureDevice() = default;
+    explicit WasapiCaptureDevice(std::wstring endpointId = {});
     ~WasapiCaptureDevice() override;
 
     WasapiCaptureDevice(const WasapiCaptureDevice&) = delete;
@@ -41,6 +42,7 @@ private:
     bool convertPacket(const std::uint8_t* data, std::uint32_t frames, std::uint32_t flags) noexcept;
     void releaseInterfaces() noexcept;
 
+    std::wstring endpointId_;
     IAudioClient* audioClient_ = nullptr;
     IStream* captureStream_ = nullptr;
     void* audioEvent_ = nullptr;
