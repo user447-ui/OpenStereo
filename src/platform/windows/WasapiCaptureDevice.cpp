@@ -41,9 +41,7 @@ bool describeFormat(
     if (extensible) {
         const auto* extended = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(wave);
         subFormat = extended->SubFormat;
-        bitsPerSample = extended->Samples.wValidBitsPerSample != 0
-            ? extended->Samples.wValidBitsPerSample
-            : wave->wBitsPerSample;
+        bitsPerSample = wave->wBitsPerSample;
         floatingPoint = subFormat == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT;
         if (!floatingPoint && subFormat != KSDATAFORMAT_SUBTYPE_PCM) {
             return false;
@@ -66,7 +64,7 @@ float readSample(const BYTE* source, std::uint16_t bits, bool floatingPoint) noe
     if (floatingPoint) {
         float value = 0.0F;
         std::memcpy(&value, source, sizeof(value));
-        return std::isfinite(value) ? std::clamp(value, -1.0F, 1.0F) : 0.0F;
+        return std::isfinite(value) ? value : 0.0F;
     }
 
     if (bits == 16) {
@@ -284,7 +282,7 @@ core::AudioFormat WasapiCaptureDevice::actualFormat() const noexcept {
 }
 
 std::int32_t WasapiCaptureDevice::lastError() const noexcept {
-    return lastError_;
+    return lastError_.load(std::memory_order_acquire);
 }
 
 void WasapiCaptureDevice::captureLoop() noexcept {
