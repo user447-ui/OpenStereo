@@ -208,6 +208,9 @@ bool WasapiCaptureDevice::start() {
         return false;
     }
 
+    if (captureThread_.joinable()) {
+        captureThread_.join();
+    }
     stopRequested_.store(false, std::memory_order_release);
     const HRESULT result = audioClient_->Start();
     if (FAILED(result)) {
@@ -312,13 +315,13 @@ void WasapiCaptureDevice::captureLoop() noexcept {
         }
 
         UINT32 packetFrames = 0;
-        HRESULT result = captureClient_->GetNextPacketSize(&packetFrames);
+        HRESULT result = captureClient->GetNextPacketSize(&packetFrames);
         while (SUCCEEDED(result) && packetFrames > 0
             && !stopRequested_.load(std::memory_order_acquire)) {
             BYTE* data = nullptr;
             UINT32 frames = 0;
             DWORD flags = 0;
-            result = captureClient_->GetBuffer(&data, &frames, &flags, nullptr, nullptr);
+            result = captureClient->GetBuffer(&data, &frames, &flags, nullptr, nullptr);
             if (FAILED(result)) {
                 break;
             }
@@ -326,12 +329,12 @@ void WasapiCaptureDevice::captureLoop() noexcept {
             if (frames <= bufferFrames_) {
                 convertPacket(data, frames, flags);
             }
-            const HRESULT releaseResult = captureClient_->ReleaseBuffer(frames);
+            const HRESULT releaseResult = captureClient->ReleaseBuffer(frames);
             if (FAILED(releaseResult)) {
                 result = releaseResult;
                 break;
             }
-            result = captureClient_->GetNextPacketSize(&packetFrames);
+            result = captureClient->GetNextPacketSize(&packetFrames);
         }
 
         if (FAILED(result)) {
