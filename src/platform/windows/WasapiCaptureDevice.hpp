@@ -10,7 +10,7 @@
 #include <vector>
 
 struct IAudioClient;
-struct IAudioCaptureClient;
+struct IStream;
 
 namespace openstereo::platform::windows {
 
@@ -38,11 +38,11 @@ public:
 
 private:
     void captureLoop() noexcept;
-    bool convertPacket(const BYTE* data, UINT32 frames, DWORD flags) noexcept;
+    bool convertPacket(const std::uint8_t* data, std::uint32_t frames, std::uint32_t flags) noexcept;
     void releaseInterfaces() noexcept;
 
     IAudioClient* audioClient_ = nullptr;
-    IAudioCaptureClient* captureClient_ = nullptr;
+    IStream* captureStream_ = nullptr;
     void* audioEvent_ = nullptr;
     std::thread captureThread_;
     std::atomic<bool> stopRequested_{false};
@@ -57,6 +57,7 @@ private:
     std::uint16_t blockAlign_ = 0;
     bool floatingPoint_ = false;
     bool comInitialized_ = false;
+    bool opened_ = false;
     std::int32_t lastError_ = 0;
 };
 
