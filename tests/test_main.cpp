@@ -3,10 +3,13 @@
 #include "core/AudioEngine.hpp"
 #include "core/DuplexAudioEngine.hpp"
 #include "core/AudioFormat.hpp"
+#include "core/DuplexAudioEngine.hpp"
+#include "core/StereoRingBuffer.hpp"
 #include "core/AudioProcessor.hpp"
 #include "dsp/GainProcessor.hpp"
 #include "dsp/LevelMeter.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -24,6 +27,36 @@ void require(bool condition, const char* message) {
 bool near(float actual, float expected, float tolerance = 0.0001F) {
     return std::abs(actual - expected) <= tolerance;
 }
+
+class ManualAudioDevice final : public openstereo::core::AudioDevice {
+public:
+    bool open(const openstereo::core::AudioDeviceConfig& config,
+              openstereo::core::AudioDeviceCallback callback, void* userData) override {
+        if (opened_ || callback == nullptr) return false;
+        format_ = config.format; callback_ = callback; userData_ = userData; opened_ = true;
+        return true;
+    }
+    bool start() override { if (!opened_ || running_) return false; running_ = true; return true; }
+    void stop() noexcept override { running_ = false; }
+    void close() noexcept override { running_ = false; opened_ = false; callback_ = nullptr; userData_ = nullptr; }
+    [[nodiscard]] bool isOpen() const noexcept override { return opened_; }
+    [[nodiscard]] openstereo::core::AudioFormat actualFormat() const noexcept override { return format_; }
+    void emit(const std::array<float, 4>& left, const std::array<float, 4>& right,
+              std::size_t frames = 4) {
+        if (!running_ || callback_ == nullptr) return;
+        std::array<float, 4> l = left, r = right;
+        callback_(userData_, {std::span<float>(l.data(), frames), std::span<float>(r.data(), frames)});
+        lastLeft_ = l; lastRight_ = r;
+    }
+    [[nodiscard]] float lastLeft(std::size_t i) const { return lastLeft_[i]; }
+    [[nodiscard]] float lastRight(std::size_t i) const { return lastRight_[i]; }
+private:
+    openstereo::core::AudioFormat format_{};
+    openstereo::core::AudioDeviceCallback callback_ = nullptr;
+    void* userData_ = nullptr;
+    bool opened_ = false, running_ = false;
+    std::array<float,4> lastLeft_{}, lastRight_{};
+};
 
 class FakeAudioDevice final : public openstereo::core::AudioDevice {
 public:
