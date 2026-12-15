@@ -1,0 +1,15 @@
+/build/
+/out/
+/.vs/
+/.idea/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.exe
+*.dll
+*.lib
+*.a
+*.so
+.DS_Store
