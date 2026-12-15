@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 namespace openstereo::platform::windows {
 namespace {
@@ -85,6 +86,9 @@ void writeSample(BYTE* destination, float input, std::uint16_t bits, bool floati
 
 } // namespace
 
+WasapiRenderDevice::WasapiRenderDevice(std::wstring endpointId)
+    : endpointId_(std::move(endpointId)) {}
+
 WasapiRenderDevice::~WasapiRenderDevice() {
     close();
 }
@@ -112,7 +116,9 @@ bool WasapiRenderDevice::open(
         __uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
         __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(&enumerator));
     if (SUCCEEDED(result)) {
-        result = enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &endpoint);
+        result = endpointId_.empty()
+            ? enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &endpoint)
+            : enumerator->GetDevice(endpointId_.c_str(), &endpoint);
     }
     if (SUCCEEDED(result)) {
         result = endpoint->Activate(
