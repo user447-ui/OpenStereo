@@ -8,17 +8,15 @@ OpenStereo is a native desktop audio processor focused on broadcast-grade FM pro
 
 ## Current milestone
 
-**M0.2 — Audio Engine foundation**
+**M0.3 — Windows WASAPI capture backend**
 
-- Float32 stereo audio buffers and validated audio format
-- Block-based audio processor interface
-- Backend-neutral audio device interface
-- Audio engine lifecycle (start, stop, format negotiation)
-- Linear gain processor
-- Peak and RMS level meter
-- Unit tests with a fake audio device
+- Shared-mode capture from the Windows default input endpoint
+- Event-driven WASAPI capture loop
+- Interleaved PCM 16/24/32-bit and IEEE Float32 conversion to planar Float32 stereo
+- Preallocated capture buffers; no allocation in the audio callback
+- Backend-neutral AudioDevice interface remains independent of Windows headers
 
-Platform audio backends (WASAPI/ASIO on Windows, ALSA/PipeWire on Linux) are not included yet.
+The current WASAPI backend is an input/capture backend. Audio rendering, endpoint enumeration/selection, exclusive mode and ASIO are planned for later milestones.
 
 ## Technology
 
