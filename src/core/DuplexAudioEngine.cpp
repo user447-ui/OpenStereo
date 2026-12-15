@@ -60,7 +60,9 @@ bool DuplexAudioEngine::start(const AudioDeviceConfig& config, std::size_t ringC
         return false;
     }
 
-    // Start render first: it outputs silence until capture begins filling the FIFO.
+    // Publish the prepared queue before either backend can invoke a callback.
+    // Render starts first and emits silence until capture begins filling the FIFO.
+    running_.store(true, std::memory_order_release);
     if (!render_.start()) {
         stop();
         return false;
@@ -69,8 +71,6 @@ bool DuplexAudioEngine::start(const AudioDeviceConfig& config, std::size_t ringC
         stop();
         return false;
     }
-
-    running_.store(true, std::memory_order_release);
     return true;
 }
 
